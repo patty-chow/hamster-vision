@@ -55,9 +55,14 @@ class ModeRuntime:
         self.modality = cfg["modality"]
         self.classes = cfg["classes"]
         self.threshold = config.DIST_THRESHOLD[self.modality]
-        self.detector = init_detector(self.modality)
         self.recent = deque(maxlen=config.SMOOTH_WINDOW)
         self.images = load_images(cfg["images"])
+
+        # Overlays to draw (the classifying modality plus any cosmetic ones, e.g.
+        # the face mesh in meme mode). One detector per distinct modality.
+        self.overlays = cfg.get("overlays", [self.modality])
+        modalities = list(dict.fromkeys([self.modality, *self.overlays]))
+        self.detectors = {m: init_detector(m) for m in modalities}
 
         X, y = load_dataset(cfg["data_file"])
         self.knn = KNN(X, y) if X is not None else None
@@ -66,12 +71,13 @@ class ModeRuntime:
     def step(self, frame):
         """Process one BGR frame; return the smoothed label string."""
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        results = self.detector.process(rgb)
-        draw_overlay(self.modality, frame, results)
+        results = {m: det.process(rgb) for m, det in self.detectors.items()}
+        for m in self.overlays:
+            draw_overlay(m, frame, results[m])
 
         label = "none"
         if self.knn is not None:
-            lms = first_landmarks(self.modality, results)
+            lms = first_landmarks(self.modality, results[self.modality])
             feat = extract_features(self.modality, lms) if lms is not None else None
             if feat is not None:
                 cls, dist = self.knn.predict(feat)
@@ -83,7 +89,8 @@ class ModeRuntime:
         return label
 
     def close(self):
-        self.detector.close()
+        for det in self.detectors.values():
+            det.close()
 
 
 def load_images(image_map):

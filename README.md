@@ -8,8 +8,12 @@ Two switchable **modes**:
 
 | mode | input | overlay | reaction images |
 |------|-------|---------|-----------------|
-| `memes` | hand gesture | green hand skeleton | meme images |
-| `hamster` | facial expression | green face mesh | hamster images |
+| `memes` | hand gesture | hand skeleton + face mesh | meme images |
+| `hamster` | facial expression | face mesh | hamster images |
+
+In `memes` mode the face mesh is drawn purely as a cosmetic overlay (both the hand
+skeleton and the green face mesh show at once); only the hand gesture drives the
+prediction. Each mode's overlays are configurable via the `overlays` list in `config.py`.
 
 ## How it works
 
