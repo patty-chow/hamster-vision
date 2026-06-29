@@ -68,12 +68,17 @@ class ModeRuntime:
         self.knn = KNN(X, y) if X is not None else None
         self.data_file = cfg["data_file"]
 
-    def step(self, frame):
-        """Process one BGR frame; return the smoothed label string."""
+    def step(self, frame, draw_overlays=True):
+        """Process one BGR frame; return the smoothed label string.
+
+        ``draw_overlays`` controls only the cosmetic landmark mesh -- it has no
+        effect on the prediction, which reads the raw landmarks regardless.
+        """
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = {m: det.process(rgb) for m, det in self.detectors.items()}
-        for m in self.overlays:
-            draw_overlay(m, frame, results[m])
+        if draw_overlays:
+            for m in self.overlays:
+                draw_overlay(m, frame, results[m])
 
         label = "none"
         if self.knn is not None:
@@ -119,17 +124,19 @@ def main():
     if not cap.isOpened():
         raise SystemExit("Could not open webcam (index 0).")
 
+    show_mesh = False  # cosmetic landmark overlay; toggle with 'm'
+
     while True:
         ok, frame = cap.read()
         if not ok:
             break
         frame = cv2.flip(frame, 1)  # mirror
-        label = runtime.step(frame)
+        label = runtime.step(frame, draw_overlays=show_mesh)
 
         left = fit_height(frame, config.PANEL_HEIGHT)
         cv2.putText(left, f"Prediction: {label}", (20, 45),
                     cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 255, 255), 3)
-        cv2.putText(left, f"mode: {runtime.name}  (t=switch q=quit)",
+        cv2.putText(left, f"mode: {runtime.name}  (t=switch m=mesh q=quit)",
                     (20, config.PANEL_HEIGHT - 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
 
@@ -147,6 +154,8 @@ def main():
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
+        if key == ord("m"):
+            show_mesh = not show_mesh
         if key == ord("t"):
             runtime.close()
             idx = (idx + 1) % len(mode_names)

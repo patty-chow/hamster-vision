@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 
 import config
+from app import fit_height, load_images
 from features import (
     draw_overlay,
     extract_features,
@@ -40,6 +41,7 @@ def main():
     modality = mode["modality"]
     classes = mode["classes"]
     data_file = mode["data_file"]
+    images = load_images(mode["images"])  # target image to replicate per class
 
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
@@ -78,7 +80,12 @@ def main():
                     (20, frame.shape[0] - 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
 
-        cv2.imshow(f"train [{mode_name}]", frame)
+        # Side-by-side: webcam (left) and the target image to replicate (right).
+        target = fit_height(images.get(classes[current], images["none"]),
+                            frame.shape[0])
+        cv2.putText(target, f"target: {classes[current]}", (15, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+        cv2.imshow(f"train [{mode_name}]", np.hstack([frame, target]))
         key = cv2.waitKey(1) & 0xFF
 
         if key == ord("c") and feat is not None:
