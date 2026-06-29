@@ -13,6 +13,8 @@ MODES = {
     # Hand gesture -> meme image (the original behaviour).
     "memes": {
         "modality": "hand",
+        # Draw both the hand skeleton and the face mesh (face is cosmetic here).
+        "overlays": ["hand", "face"],
         "classes": ["fist", "open_palm", "thumbs_up", "peace", "point"],
         "images": {
             "fist": "images/memes/fist.png",
@@ -27,6 +29,7 @@ MODES = {
     # Facial expression -> hamster image.
     "hamster": {
         "modality": "face",
+        "overlays": ["face"],
         "classes": ["neutral", "smile", "surprise", "sad"],
         "images": {
             "neutral": "images/hamster/neutral.png",
